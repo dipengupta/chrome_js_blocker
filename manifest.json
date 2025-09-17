@@ -1,0 +1,22 @@
+{
+    "manifest_version": 3,
+    "name": "Toggle JavaScript for Site",
+    "version": "1.0.0",
+    "description": "Quickly block/allow JavaScript for the current site.",
+    "permissions": ["contentSettings", "tabs", "storage", "activeTab"],
+    "host_permissions": ["<all_urls>"],
+    "action": {
+      "default_title": "Toggle JS",
+      "default_popup": "popup.html"
+    },
+    "background": {
+      "service_worker": "background.js"
+    },
+    "commands": {
+      "toggle-js": {
+        "suggested_key": { "default": "Alt+J" },
+        "description": "Toggle JavaScript for current site"
+      }
+    }
+  }
+  

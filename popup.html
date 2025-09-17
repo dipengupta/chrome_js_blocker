@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 12px; width: 280px; }
+      .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+      button { padding: 8px 12px; border: 0; border-radius: 8px; cursor: pointer; }
+      #status { font-weight: 600; }
+      .hint { font-size: 12px; color: #555; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <div>JavaScript for this site:</div>
+      <div id="status">…</div>
+    </div>
+    <button id="toggle">Toggle</button>
+    <div class="hint">Tip: use <kbd>Alt+J</kbd> to toggle without opening this popup.</div>
+
+    <script>
+      function urlToPattern(urlStr) {
+        try {
+          const u = new URL(urlStr);
+          if (u.protocol === 'http:' || u.protocol === 'https:') return `${u.protocol}//${u.host}/*`;
+          if (u.protocol === 'file:') return 'file:///*';
+          return null;
+        } catch { return null; }
+      }
+
+      function getActiveTab() {
+        return new Promise((resolve) => {
+          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => resolve(tabs[0]));
+        });
+      }
+
+      // get() needs a URL
+      function getJsSettingForUrl(primaryUrl, incognito = false) {
+        return new Promise((resolve) => {
+          chrome.contentSettings.javascript.get({ primaryUrl, incognito }, (d) => {
+            resolve(d?.setting || 'allow');
+          });
+        });
+      }
+
+      function setStatusText(setting) {
+        const status = document.getElementById('status');
+        status.textContent = (setting === 'block') ? 'Blocked' : 'Allowed';
+        status.style.color = (setting === 'block') ? '#b00020' : '#1b5e20';
+      }
+
+      async function init() {
+        const tab = await getActiveTab();
+        if (!tab) return;
+
+        const pattern = urlToPattern(tab.url);
+        if (!pattern) {
+          setStatusText('allow');
+          document.getElementById('toggle').disabled = true;
+          document.querySelector('.hint').textContent = "This page's scheme cannot be controlled.";
+          return;
+        }
+
+        const setting = await getJsSettingForUrl(tab.url, tab.incognito);
+        setStatusText(setting);
+
+        document.getElementById('toggle').addEventListener('click', async () => {
+          chrome.runtime.sendMessage({ type: 'TOGGLE_JS_FOR_ACTIVE_TAB' }, () => window.close());
+        });
+      }
+
+      init();
+    </script>
+  </body>
+</html>
